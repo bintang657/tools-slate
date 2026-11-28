@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Download, Image, AudioLines, Upload, X, Zap, RefreshCw } from 'lucide-react'
-import * as lamejs from '@breezystack/lamejs'
 import { CustomSelect } from './custom-select.jsx'
 
 export function PhotoHdModal({ onClose }) {
