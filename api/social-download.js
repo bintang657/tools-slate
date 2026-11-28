@@ -29,7 +29,7 @@ function allowRequest(ip, limit) {
 }
 
 function getClientIp(req) {
-  return String(req.headers['x-vercel-forwarded-for'] || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
+  return String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
     .split(',')[0].trim().slice(0, 128);
 }
 
@@ -203,6 +203,10 @@ async function handleDownload(req, res) {
     }
 
     const head = Buffer.from(first.value);
+    if (head.length > MAX_MEDIA_BYTES) {
+      await iterator.return?.();
+      return res.status(413).json({ error: 'File media melebihi batas 100 MB.' });
+    }
     const isMp4 = head.length >= 8 && head.toString('ascii', 4, 8) === 'ftyp';
     const isMp3 =
       head.length >= 3 &&
