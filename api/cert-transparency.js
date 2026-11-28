@@ -25,10 +25,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed.' });
   }
 
-  const ip =
-    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
-    req.socket?.remoteAddress ||
-    'unknown';
+  // Prefer Vercel's platform-provided client IP header. Do not trust the
+  // caller-controlled X-Forwarded-For header as a rate-limit identity.
+  const ip = String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
+    .split(',')[0].trim().slice(0, 128);
 
   if (!rateLimit(ip)) {
     return res.status(429).json({ error: 'Terlalu banyak permintaan. Coba lagi sebentar.' });
