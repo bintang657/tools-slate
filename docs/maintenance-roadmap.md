@@ -72,3 +72,10 @@ This roadmap is based on a static source review of the repository. It is not a c
 - Added shared dialog keyboard behavior for the standard tool modal, Social Downloader, Lyrics Finder, Info/VIP dialog, and Advanced Tools modals.
 - Dialogs now receive initial focus, trap Tab/Shift+Tab navigation, close on Escape, and restore focus to the previously active element when dismissed.
 - Remaining work: audit non-modal controls and add automated browser-level keyboard/accessibility coverage.
+
+
+## Completed in v2.5 performance pass
+
+- Lazy-load the media tools module only when the Photo HD or MP4-to-MP3 tool is opened.
+- Defer loading the MP3 encoder package until a user actually starts an MP4-to-MP3 conversion.
+- This reduces work and JavaScript shipped on the initial page path; it does not replace measurement of real-user Core Web Vitals or the separate music asset/CDN review.
