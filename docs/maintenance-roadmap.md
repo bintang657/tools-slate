@@ -31,7 +31,7 @@ This roadmap is based on a static source review of the repository. It is not a c
 - [ ] Split the large application entry point into feature components and hooks in small, reviewable changes.
 - [ ] Split the stylesheet by feature (shell, hero, tool catalog, modals, AI chat) while preserving import order and cascade behavior.
 - [ ] Add a visual regression baseline before removing legacy selectors.
-- [ ] Add modal focus management: focus initial control, trap focus, close on Escape, restore focus to trigger.
+- [x] Add modal focus management: focus initial control, trap focus, close on Escape, restore focus to trigger.
 - [ ] Add labels and keyboard checks to all interactive controls.
 
 ## Priority 1 — product behavior accuracy
@@ -65,3 +65,10 @@ This roadmap is based on a static source review of the repository. It is not a c
 - [ ] Smoke-test the main tools and API routes.
 - [ ] Check mobile layout, keyboard navigation, and reduced motion.
 - [ ] Review the GitHub Actions result before merging.
+
+
+## Completed in v2.4 accessibility pass
+
+- Added shared dialog keyboard behavior for the standard tool modal, Social Downloader, Lyrics Finder, Info/VIP dialog, and Advanced Tools modals.
+- Dialogs now receive initial focus, trap Tab/Shift+Tab navigation, close on Escape, and restore focus to the previously active element when dismissed.
+- Remaining work: audit non-modal controls and add automated browser-level keyboard/accessibility coverage.
