@@ -27,6 +27,7 @@ import { filterAndSortTools, getToolStorage, pushRecentTool, readToolIds } from 
 import { CustomSelect } from './custom-select.jsx'
 import './style.css'
 import { heroVideo } from './media.js'
+import { useDialogAccessibility } from './use-dialog-accessibility.js'
 
 const tools = [
   { id:'json', name:'JSON Studio', desc:'Format, validasi JSON Schema, diff, dan jalankan JSONPath.', category:'Developer', icon:Braces, tag:'Popular' },
@@ -322,6 +323,8 @@ function App(){
   </div>
 }
 function InfoPage({page,onClose}){
+ const dialogRef=useRef(null)
+ useDialogAccessibility(dialogRef,onClose)
  const email='slateeofficial@gmail.com'
  const tiktok='https://www.tiktok.com/@lazzzimo?_r=1&_t=ZS-9BheaLX9L2y'
  const wa='https://wa.me/6285798209865?s=t'
@@ -332,7 +335,7 @@ function InfoPage({page,onClose}){
   {name:'VIP Lifetime',price:'Rp75.000',detail:'Akses VIP satu kali pembayaran, selama layanan tersedia.'}
  ]
  const order=(plan)=>{const msg=encodeURIComponent(`Halo Slate, saya ingin memesan ${plan.name} (${plan.price}) untuk Tools Slate. Mohon informasi pembayaran dan aktivasi.`);window.open(`${wa}?text=${msg}`,'_blank','noopener,noreferrer')}
- return <div className="info-page-overlay" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="info-page-modal" role="dialog" aria-modal="true" aria-label={page==='about'?'About Developer':'VIP Access'}>
+ return <div className="info-page-overlay" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section ref={dialogRef} tabIndex={-1} className="info-page-modal" role="dialog" aria-modal="true" aria-label={page==='about'?'About Developer':'VIP Access'}>
   <div className="info-page-head"><div><span className="info-page-kicker">TOOLS SLATE / {page==='about'?'DEVELOPER':'VIP ACCESS'}</span><h2>{page==='about'?'About Developer':'VIP Features & Pricing'}</h2><p>{page==='about'?'Hubungi developer melalui kanal resmi.':'Pilih paket akses VIP Tools Slate.'}</p></div><button className="info-page-close" onClick={onClose} aria-label="Tutup"><X/></button></div>
   {page==='about'?<div className="info-page-links">
    <a href={`mailto:${email}`}><span className="info-page-icon">@</span><span><b>Gmail</b><small>{email}</small></span><ArrowUpRight/></a>
@@ -346,6 +349,8 @@ function InfoPage({page,onClose}){
 function ToolCard({tool,onClick,favorite,onFavorite,index=0}){const Icon=tool.icon;const trackPointer=e=>{if(e.pointerType==='touch')return;const bounds=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--mx',`${e.clientX-bounds.left}px`);e.currentTarget.style.setProperty('--my',`${e.clientY-bounds.top}px`)};return <article className={`tool-card ${tool.comingSoon?'coming-soon':''}`} style={{'--card-index':index}} onPointerMove={trackPointer} onClick={()=>!tool.comingSoon&&onClick()}><div className="card-top"><span className="tool-icon"><Icon size={20}/></span><div className="card-badges">{tool.tag&&<span className={`tag ${tool.tag==='API'?'api':''}`}>{tool.tag}</span>}<button type="button" className={`fav-btn ${favorite?'saved':''}`} onClick={e=>{e.stopPropagation();onFavorite()}} aria-label={`${favorite?'Hapus dari':'Tambahkan ke'} favorit: ${tool.name}`} aria-pressed={favorite}><Star size={15} fill={favorite?'currentColor':'none'}/></button></div></div><h3>{tool.name}</h3><p>{tool.desc}</p>{tool.comingSoon?<span className="card-open">Coming soon</span>:<button type="button" className="card-open" aria-label={`Buka ${tool.name}`}>{'Open tool'} <ArrowUpRight size={15}/></button>}</article>}
 
 function ToolModal({tool,onClose}){
+ const dialogRef=useRef(null)
+ useDialogAccessibility(dialogRef,onClose)
  const [value,setValue]=useState(''),[output,setOutput]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[extra,setExtra]=useState(''),[extra2,setExtra2]=useState(''),[result,setResult]=useState(null)
  const Icon=tool.icon
  const run=async()=>{setError('');setOutput('');setResult(null);setBusy(true);try{let out='';switch(tool.id){
@@ -385,7 +390,7 @@ function ToolModal({tool,onClose}){
  }
  const placeholders={json:'Tempel JSON di sini...',base64:'Masukkan teks atau Base64...',url:'Masukkan URL atau teks...',hash:'Masukkan teks untuk di-hash...',uuid:'Jumlah UUID (default 1)',regex:'Regular expression, contoh: \\w+',html:'Masukkan HTML atau teks...',text:'Ketik atau tempel teks...',words:'Tempel teks untuk dihitung...',timestamp:'Masukkan timestamp atau tanggal ISO...',unit:'Masukkan angka...',percentage:'Angka pertama...',color:'#6750A4',markdown:'## Halo!\nTulis **Markdown** di sini...',qr:'Masukkan teks atau URL...',weather:'Masukkan nama kota, contoh: Surabaya',currency:'Masukkan jumlah...',ip:'Kosongkan untuk IP publik kamu, atau masukkan IP...',dns:'Masukkan domain, contoh: example.org',jwt:'Tempel JWT di sini...',breach:'Masukkan password yang ingin diperiksa...',urlscan:'Masukkan URL, contoh: https://example.org',ssl:'Masukkan domain, contoh: example.org'}
  const isTextArea=!['uuid','timestamp','unit','percentage','color','weather','currency','ip','dns','ssl','breach'].includes(tool.id)
- return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="tool-modal" role="dialog" aria-modal="true" aria-labelledby="tool-dialog-title"><div className="modal-head"><div className="modal-title"><span className="tool-icon"><Icon size={20}/></span><div><h2 id="tool-dialog-title">{tool.name}</h2><p>{tool.desc}</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X/></button></div>
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section ref={dialogRef} tabIndex={-1} className="tool-modal" role="dialog" aria-modal="true" aria-labelledby="tool-dialog-title"><div className="modal-head"><div className="modal-title"><span className="tool-icon"><Icon size={20}/></span><div><h2 id="tool-dialog-title">{tool.name}</h2><p>{tool.desc}</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X/></button></div>
  <div className="modal-body">{isTextArea?<textarea className="work-area" aria-label={`Input ${tool.name}`} value={value} onChange={e=>setValue(e.target.value)} onKeyDown={e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}}} placeholder={placeholders[tool.id]}/>:<input className="single-input" aria-label={`Input ${tool.name}`} value={value} onChange={e=>setValue(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!busy&&run()} placeholder={placeholders[tool.id]} type={tool.id==='breach'?'password':'text'} autoComplete="off"/>}
  {['json','base64','url','html','timestamp','unit','text','dns'].includes(tool.id)&&<div className="option-row"><label>{tool.id==='json'?'Output':tool.id==='timestamp'?'Convert':tool.id==='unit'?'Conversion':tool.id==='text'?'Text format':tool.id==='dns'?'DNS record':'Mode'}</label><CustomSelect ariaLabel={tool.id==='json'?'Output':tool.id==='timestamp'?'Convert':tool.id==='unit'?'Conversion':tool.id==='text'?'Text format':tool.id==='dns'?'DNS record':'Mode'} value={extra} onChange={e=>setExtra(e.target.value)} options={(tool.id==='json'?[['pretty','Pretty print'],['minify','Minify']]:tool.id==='timestamp'?[['to','Timestamp to date'],['from','Date to timestamp']]:tool.id==='unit'?[['km-mi','Kilometer → Mile'],['mi-km','Mile → Kilometer'],['kg-lb','Kilogram → Pound'],['lb-kg','Pound → Kilogram'],['c-f','Celsius → Fahrenheit'],['f-c','Fahrenheit → Celsius']]:tool.id==='text'?[['upper','UPPERCASE'],['lower','lowercase'],['title','Title Case'],['sentence','Sentence case'],['reverse','Reverse text'],['slug','URL slug']]:tool.id==='dns'?[['A','A'],['AAAA','AAAA'],['MX','MX'],['TXT','TXT'],['NS','NS'],['CNAME','CNAME'],['CAA','CAA'],['SOA','SOA']]:[['encode','Encode'],['decode','Decode']]).map(([value,label])=>({value,label}))}/></div>}
  {tool.id==='uuid'&&<OptionInput label="Jumlah UUID" value={extra} setValue={setExtra} placeholder="1"/>}
@@ -404,6 +409,8 @@ function ToolModal({tool,onClose}){
  </div></section></div>
 }
 function SocialDownloaderModal({onClose}){
+ const dialogRef=useRef(null)
+ useDialogAccessibility(dialogRef,onClose)
  const [url,setUrl]=useState(''),[busy,setBusy]=useState(false),[downloading,setDownloading]=useState(''),[error,setError]=useState(''),[data,setData]=useState(null)
  const downloadMedia=async(item)=>{
   setError('');setDownloading(item.url)
@@ -446,7 +453,7 @@ function SocialDownloaderModal({onClose}){
   }catch(e){setError(e.message||'Gagal mengambil media. Coba lagi.')}
   finally{setBusy(false)}
  }
- return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="tool-modal social-downloader-modal" role="dialog" aria-modal="true" aria-labelledby="social-downloader-title">
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section ref={dialogRef} tabIndex={-1} className="tool-modal social-downloader-modal" role="dialog" aria-modal="true" aria-labelledby="social-downloader-title">
   <div className="modal-head"><div className="modal-title"><span className="tool-icon"><DownloadCloud size={20}/></span><div><h2 id="social-downloader-title">Social Media Downloader</h2><p>TikTok · Instagram</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Close"><X/></button></div>
   <div className="modal-body"><label className="downloader-label" htmlFor="social-url">Link postingan publik</label><input id="social-url" className="single-input" value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!busy&&submit()} placeholder="Tempel link video / reel di sini..." autoComplete="url"/>
 
@@ -457,6 +464,8 @@ function SocialDownloaderModal({onClose}){
 }
 
 function LyricsSearchModal({onClose}){
+ const dialogRef=useRef(null)
+ useDialogAccessibility(dialogRef,onClose)
  const [track,setTrack]=useState(''),[artist,setArtist]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[matches,setMatches]=useState([]),[selected,setSelected]=useState(null),[mode,setMode]=useState('plain'),[copied,setCopied]=useState(false)
  const search=async()=>{
   setError('');setMatches([]);setSelected(null);setCopied(false)
@@ -485,7 +494,7 @@ function LyricsSearchModal({onClose}){
  const lyrics=selected?(mode==='synced'?(selected.syncedLyrics||selected.plainLyrics):(selected.plainLyrics||selected.syncedLyrics))||'Lirik tidak tersedia untuk lagu ini.':''
  const copy=async()=>{try{await navigator.clipboard.writeText(lyrics);setCopied(true);setTimeout(()=>setCopied(false),1800)}catch{setError('Clipboard tidak tersedia di browser ini.')}}
  const duration=(seconds)=>{if(!Number.isFinite(seconds))return '';const m=Math.floor(seconds/60),s=Math.round(seconds%60);return `${m}:${String(s).padStart(2,'0')}`}
- return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="tool-modal lyrics-modal" role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
+ return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section ref={dialogRef} tabIndex={-1} className="tool-modal lyrics-modal" role="dialog" aria-modal="true" aria-labelledby="lyrics-title">
   <div className="modal-head"><div className="modal-title"><span className="tool-icon"><Music2 size={20}/></span><div><h2 id="lyrics-title">Lyrics Finder</h2><p>Cari lirik berdasarkan judul dan artis</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X/></button></div>
   <div className="modal-body"><div className="lyrics-fields"><label>Judul lagu<input className="single-input" value={track} onChange={e=>setTrack(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!busy&&search()} placeholder="Contoh: Hati-Hati di Jalan"/></label><label>Nama artis<input className="single-input" value={artist} onChange={e=>setArtist(e.target.value)} onKeyDown={e=>e.key==='Enter'&&!busy&&search()} placeholder="Contoh: Tulus"/></label></div>
 
