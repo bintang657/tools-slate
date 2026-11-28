@@ -42,6 +42,25 @@ test('rejects non-platform and non-HTTPS URLs before contacting the provider', a
   }
 })
 
+
+test('does not trust caller-controlled X-Forwarded-For when the Vercel client IP header is absent', async () => {
+  const previousFetch = globalThis.fetch
+  globalThis.fetch = async () => { throw new Error('invalid URL must not reach provider') }
+  try {
+    for (let index = 0; index < 11; index++) {
+      const req = request('POST', { body: { url: 'not-a-valid-url' }, ip: '198.51.100.7' })
+      delete req.headers['x-vercel-forwarded-for']
+      req.headers['x-forwarded-for'] = '203.0.113.9'
+      req.socket.remoteAddress = `192.0.2.${index + 1}`
+      const res = response()
+      await handler(req, res)
+      assert.equal(res.statusCode, 400)
+    }
+  } finally {
+    globalThis.fetch = previousFetch
+  }
+})
+
 test('returns only supported media formats from a valid provider response', async () => {
   const previousFetch = globalThis.fetch
   let requestBody

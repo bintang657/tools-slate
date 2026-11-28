@@ -1,8 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Download, Image, AudioLines, Upload, X, Zap, RefreshCw } from 'lucide-react'
 import { CustomSelect } from './custom-select.jsx'
+import { useDialogAccessibility } from './use-dialog-accessibility.js'
 
 export function PhotoHdModal({ onClose }) {
+  const dialogRef = useRef(null)
+  useDialogAccessibility(dialogRef, onClose)
   const [file, setFile] = useState(null)
   const [preview, setPreview] = useState('')
   const [output, setOutput] = useState('')
@@ -79,7 +82,7 @@ export function PhotoHdModal({ onClose }) {
   }
 
   return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-    <section className="tool-modal media-tool-modal" role="dialog" aria-modal="true" aria-labelledby="photo-hd-title">
+    <section ref={dialogRef} tabIndex={-1} className="tool-modal media-tool-modal" role="dialog" aria-modal="true" aria-labelledby="photo-hd-title">
       <div className="modal-head"><div className="modal-title"><span className="tool-icon"><Image size={20}/></span><div><h2 id="photo-hd-title">Foto HD Upscaler</h2><p>Tingkatkan ukuran foto langsung di browser</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X/></button></div>
       <div className="modal-body media-tool-body">
         <label className="media-file-pick"><Upload size={19}/><span><b>{file ? file.name : 'Pilih foto untuk ditingkatkan'}</b><small>JPG, PNG, WebP · Maksimal 25 MB</small></span><input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { chooseFile(e.target.files?.[0]); e.target.value = '' }}/></label>
@@ -94,6 +97,8 @@ export function PhotoHdModal({ onClose }) {
 }
 
 export function Mp4ToMp3Modal({ onClose }) {
+  const dialogRef = useRef(null)
+  useDialogAccessibility(dialogRef, onClose)
   const [file, setFile] = useState(null)
   const [bitrate, setBitrate] = useState('192')
   const [busy, setBusy] = useState(false)
@@ -188,7 +193,7 @@ export function Mp4ToMp3Modal({ onClose }) {
   const formatSize = bytes => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 
   return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-    <section className="tool-modal media-tool-modal" role="dialog" aria-modal="true" aria-labelledby="mp4-mp3-title">
+    <section ref={dialogRef} tabIndex={-1} className="tool-modal media-tool-modal" role="dialog" aria-modal="true" aria-labelledby="mp4-mp3-title">
       <div className="modal-head"><div className="modal-title"><span className="tool-icon"><AudioLines size={20}/></span><div><h2 id="mp4-mp3-title">MP4 to MP3</h2><p>Ekstrak dan konversi audio dari video</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X/></button></div>
       <div className="modal-body media-tool-body">
         <label className="media-file-pick"><Upload size={19}/><span><b>{file ? file.name : 'Pilih video MP4'}</b><small>MP4 · Maksimal 100 MB</small></span><input type="file" accept="video/mp4,.mp4" disabled={busy} onChange={e => { setFile(e.target.files?.[0] || null); setError(''); setResult(null); setProgress(0); if (resultRef.current) URL.revokeObjectURL(resultRef.current); resultRef.current = ''; e.target.value = '' }}/></label>
