@@ -138,6 +138,7 @@ export function Mp4ToMp3Modal({ onClose }) {
         buffer = await offline.startRendering()
       }
       const sampleRate = buffer.sampleRate
+      const lamejs = await import('@breezystack/lamejs')
       const encoder = new lamejs.Mp3Encoder(channels, sampleRate, Number(bitrate))
       const left = buffer.getChannelData(0)
       const right = channels > 1 ? buffer.getChannelData(1) : null
