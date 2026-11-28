@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     return respond(res, 405, { error: 'Metode request tidak didukung.' })
   }
 
-  const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim()
+  const ip = String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim().slice(0, 128)
   if (!rateLimit(ip)) return respond(res, 429, { error: 'Batas penggunaan sementara tercapai. Tunggu satu menit lalu coba lagi.' })
 
   const apiKey = process.env.GEMINI_API_KEY
