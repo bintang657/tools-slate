@@ -1,5 +1,4 @@
 const audioFiles = import.meta.glob('./music/albums/**/*.{mp3,m4a,ogg,wav,aac}', {
-  eager: true,
   query: '?url',
   import: 'default',
 })
@@ -31,7 +30,7 @@ export const musicAlbums = Object.values(
       title: displayName(filename),
       artist: 'Tools Slate',
       album,
-      src,
+      load: src,
     }
     albums[album] ||= { name: album, tracks: [] }
     albums[album].tracks.push(track)
