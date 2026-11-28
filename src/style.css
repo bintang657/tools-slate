@@ -1803,3 +1803,11 @@ footer>span { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:.04
     transform: none !important;
   }
 }
+
+/* V2.9 mobile rendering: avoid continuously repainting every tool card. */
+@media (hover: none), (pointer: coarse) {
+  .nexus-theme .tool-card {
+    animation: luxCardEnter .7s var(--motion-smooth) both;
+    background-position: 50% 50%;
+  }
+}
