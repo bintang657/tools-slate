@@ -99,6 +99,33 @@ function detectVisitorDetails(){
   return {country,browser,device:isTablet?'Tablet':isMobile?'Mobile':'Desktop'}
 }
 
+class ToolLoadBoundary extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { failed: false }
+  }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error) {
+    console.error('Tools Slate: tool interface failed to render.', error)
+  }
+  render() {
+    if (this.state.failed) {
+      return <div className="modal-backdrop advanced-backdrop">
+        <section className="tool-modal advanced-modal" role="alert" aria-live="assertive">
+          <div className="modal-head"><div className="modal-title"><div><h2>Tool gagal dibuka</h2><p>Komponen tool tidak berhasil dimuat. Halaman utama tetap aman.</p></div></div></div>
+          <div className="modal-body advanced-body">
+            <p>Periksa koneksi lalu coba buka tool lagi. Jika masalah berulang, laporkan nama tool ke developer.</p>
+            <button type="button" className="run-btn advanced-run" onClick={this.props.onClose}>Kembali ke Tools</button>
+          </div>
+        </section>
+      </div>
+    }
+    return this.props.children
+  }
+}
+
 function App(){
   const [active,setActive]=useState('All'), [query,setQuery]=useState(''), [selected,setSelected]=useState(null), [mobile,setMobile]=useState(false), [slateOpen,setSlateOpen]=useState(false)
   const [menuOpen,setMenuOpen]=useState(false), [musicPanelOpen,setMusicPanelOpen]=useState(false), [infoPage,setInfoPage]=useState(null), [playing,setPlaying]=useState(false), [trackIndex,setTrackIndex]=useState(0)
@@ -339,8 +366,8 @@ function App(){
       </section>
     </main>
     {portalRoot&&!selected&&!infoPage&&!menuOpen&&!slateOpen&&createPortal(<button className="slate-fab" onClick={()=>setSlateOpen(true)} aria-label="Buka Slate" aria-expanded={slateOpen}><img className="slate-mascot-image" src="/media/slate-mascot.png" alt="" aria-hidden="true" draggable="false" onError={event=>event.currentTarget.closest('.slate-fab')?.classList.add('slate-fab-image-missing')}/></button>,portalRoot)}
-    {portalRoot&&slateOpen&&createPortal(<React.Suspense fallback={<div className="ai-widget-loading" role="status">Membuka Slate…</div>}><AISlateModal onClose={()=>setSlateOpen(false)}/></React.Suspense>,portalRoot)}
-    {selected&&<React.Suspense fallback={<div className="modal-backdrop advanced-backdrop"><div className="advanced-loading" role="status"><span className="spin">◌</span> Memuat tool…</div></div>}>
+    {portalRoot&&slateOpen&&createPortal(<ToolLoadBoundary onClose={()=>setSlateOpen(false)}><React.Suspense fallback={<div className="ai-widget-loading" role="status">Membuka Slate…</div>}><AISlateModal onClose={()=>setSlateOpen(false)}/></React.Suspense></ToolLoadBoundary>,portalRoot)}
+    {selected&&<ToolLoadBoundary key={selected.id} onClose={()=>setSelected(null)}><React.Suspense fallback={<div className="modal-backdrop advanced-backdrop"><div className="advanced-loading" role="status"><span className="spin">◌</span> Memuat tool…</div></div>}>
       {(selected.id==='socialdownloader'||selected.id==='social-downloader'||selected.name?.trim().toLowerCase()==='social media downloader')?<SocialDownloaderModal key={`social-${selected.id}`} onClose={()=>setSelected(null)}/>
         :selected.id==='lyricssearch'?<LyricsSearchModal key={selected.id} onClose={()=>setSelected(null)}/>
         :selected.id==='photohd'?<PhotoHdModal key={selected.id} onClose={()=>setSelected(null)}/>
@@ -354,7 +381,7 @@ function App(){
         :selected.id==='regex'?<RegexWorkbenchModal key={selected.id} onClose={()=>setSelected(null)}/>
         :selected.id==='jwt'?<JwtWorkbenchModal key={selected.id} onClose={()=>setSelected(null)}/>
         :<ToolModal key={selected.id} tool={selected} onClose={()=>setSelected(null)}/>}
-    </React.Suspense>}
+    </React.Suspense></ToolLoadBoundary>}
   </div>
 }
 function InfoPage({page,onClose}){
