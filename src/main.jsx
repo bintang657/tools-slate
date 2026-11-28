@@ -105,6 +105,8 @@ function App(){
   const [selectedAlbum,setSelectedAlbum]=useState(()=>musicAlbums[0]?.name||''), [volume,setVolume]=useState(0.72), [muted,setMuted]=useState(false)
   const [audioTime,setAudioTime]=useState(0), [audioDuration,setAudioDuration]=useState(0)
   const audioRef=useRef(null)
+  const heroVideoRef=useRef(null)
+  const heroWasPlayingRef=useRef(false)
   const portalRoot=document.getElementById('overlay-root')
   const visualizerRef=useRef(null), audioContextRef=useRef(null), mediaSourceRef=useRef(null), analyserRef=useRef(null)
   const [dark,setDark]=useState(true)
@@ -113,6 +115,18 @@ function App(){
   const [onlyFav,setOnlyFav]=useState(false), [onlyRecent,setOnlyRecent]=useState(false), [sortBy,setSortBy]=useState('default')
   const [visitorDetails]=useState(detectVisitorDetails)
   const [batteryInfo,setBatteryInfo]=useState({level:null,charging:false,supported:null})
+  useEffect(()=>{
+    const video=heroVideoRef.current
+    if(!video)return
+    const overlayOpen=Boolean(selected||slateOpen||infoPage||menuOpen||musicPanelOpen)
+    if(overlayOpen){
+      heroWasPlayingRef.current=!video.paused
+      video.pause()
+    }else if(heroWasPlayingRef.current){
+      heroWasPlayingRef.current=false
+      video.play().catch(()=>{})
+    }
+  },[selected,slateOpen,infoPage,menuOpen,musicPanelOpen])
   useEffect(()=>{
     let disposed=false
     let batteryManager
@@ -313,7 +327,7 @@ function App(){
     </div>}
     {infoPage&&<InfoPage page={infoPage} onClose={()=>setInfoPage(null)}/> }
     <main id="top" className="nexus-main">
-      <section className="nexus-hero"><div className="hero-art">{heroVideo&&<video className="hero-video" autoPlay muted loop playsInline onError={e=>{e.currentTarget.style.display="none"}}><source src={heroVideo} type="video/mp4"/></video>}<div className="hero-art-glow"/><div className="hero-art-copy"><span>TOOLS SLATE</span><small>YOUR DIGITAL SPACE</small></div></div></section>
+      <section className="nexus-hero"><div className="hero-art">{heroVideo&&<video ref={heroVideoRef} className="hero-video" autoPlay muted loop playsInline onError={e=>{e.currentTarget.style.display="none"}}><source src={heroVideo} type="video/mp4"/></video>}<div className="hero-art-glow"/><div className="hero-art-copy"><span>TOOLS SLATE</span><small>YOUR DIGITAL SPACE</small></div></div></section>
       <section className="visitor-panel"><div className="visitor-avatar"><UserRound/></div><div className="visitor-data"><div><Globe2/> <span>NEGARA</span> <b title="Perkiraan otomatis dari zona waktu dan bahasa perangkat">{visitorDetails.country}</b><Smartphone/> <span>DEVICE</span> <b>{visitorDetails.device}</b></div><div><Globe2/> <span>BROWSER</span> <b>{visitorDetails.browser}</b>{batteryInfo.charging?<BatteryCharging/>:<Battery/>} <span>BATERAI</span> <b className="battery-value" role="status" aria-live="polite" title={batteryInfo.supported===false?'Informasi baterai tidak didukung browser ini':batteryInfo.charging?'Sedang mengisi daya':'Level baterai perangkat'}>{batteryInfo.supported===false?'N/A':batteryInfo.level===null?'--':`${batteryInfo.level}%${batteryInfo.charging?' · Mengisi':''}`}</b></div><div className="visitor-tags"><span className="visitor-chip"><Activity/> Tools aktif</span><span className="visitor-chip role-chip">Member</span></div></div></section>
       <section className="tools-section nexus-tools" id="tools"><div className="nexus-toolbar"><div className="category-row">{tabs.map(([name,Icon])=><button key={name} type="button" aria-pressed={active===name} className={`category-pill ${active===name?'active':''}`} onClick={()=>{setActive(name);setOnlyFav(false);setOnlyRecent(false)}}><Icon size={17}/>{name}</button>)}</div></div>
         <div className="section-heading nexus-section-heading"><div><h2><Grid2X2/> {onlyFav?'Favorit':onlyRecent?'Terakhir dipakai':active==='All'?'Semua Tools':active}</h2><p>Temukan tools yang kamu butuhkan.</p></div><span className="result-count" aria-live="polite">{filtered.length} TOOLS</span></div>
