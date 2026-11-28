@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "startServerCommand": "npm run preview -- --host 127.0.0.1",
-      "startServerReadyPattern": "Local:",
+      "startServerReadyPattern": "4173",
       "url": [
         "http://127.0.0.1:4173/"
       ],
