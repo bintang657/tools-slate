@@ -55,21 +55,12 @@ test('returns a bounded JSON result and cache policy for a valid domain', async 
   }
   try {
     const res = response()
-    await handler(request('GET', 'Example.COM'))
-    assert.equal(res.statusCode, undefined)
-  } finally {
-    globalThis.fetch = previousFetch
-  }
-  // A separate request asserts the response body and caching without sharing mutable test state.
-  globalThis.fetch = async () => new Response(JSON.stringify(certificates), { status: 200 })
-  try {
-    const res = response()
-    await handler(request('GET', 'example.com'), res)
+    await handler(request('GET', 'Example.COM'), res)
     assert.equal(res.statusCode, 200)
     assert.equal(res.jsonBody.length, 100)
     assert.equal(res.jsonBody[0].id, 0)
     assert.equal(res.headers['Cache-Control'], 's-maxage=300, stale-while-revalidate=600')
-    assert.match(requestedUrl, /crt\.sh\/.+example\.com/)
+    assert.match(requestedUrl, /crt\\.sh\\/.+example\\.com/)
   } finally {
     globalThis.fetch = previousFetch
   }
