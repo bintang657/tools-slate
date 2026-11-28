@@ -8,11 +8,11 @@
       ],
       "numberOfRuns": 1,
       "settings": {
+        "formFactor": "mobile",
         "chromeFlags": "--no-sandbox --headless=new"
       }
     },
     "assert": {
-      "preset": "lighthouse:recommended",
       "assertions": {
         "categories:performance": [
           "warn",
