@@ -43,19 +43,21 @@ test('rejects non-platform and non-HTTPS URLs before contacting the provider', a
 })
 
 
-test('does not trust caller-controlled X-Forwarded-For when the Vercel client IP header is absent', async () => {
+test('ignores spoofed X-Forwarded-For and rate-limits by socket IP when Vercel IP is absent', async () => {
   const previousFetch = globalThis.fetch
   globalThis.fetch = async () => { throw new Error('invalid URL must not reach provider') }
   try {
+    const statuses = []
     for (let index = 0; index < 11; index++) {
       const req = request('POST', { body: { url: 'not-a-valid-url' }, ip: '198.51.100.7' })
       delete req.headers['x-vercel-forwarded-for']
       req.headers['x-forwarded-for'] = '203.0.113.9'
-      req.socket.remoteAddress = `192.0.2.${index + 1}`
+      req.socket.remoteAddress = '192.0.2.44'
       const res = response()
       await handler(req, res)
-      assert.equal(res.statusCode, 400)
+      statuses.push(res.statusCode)
     }
+    assert.deepEqual(statuses, [...Array(10).fill(400), 429])
   } finally {
     globalThis.fetch = previousFetch
   }
