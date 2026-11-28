@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { CustomSelect } from './custom-select.jsx'
+import { useDialogAccessibility } from './use-dialog-accessibility.js'
 import {
   Activity, AlertTriangle, Check, CheckCircle2, Copy, Download, FileJson,
   FileSearch, FileText, Image as ImageIcon, LoaderCircle, Play, Plus, RefreshCw,
@@ -17,8 +18,10 @@ const saveBlob = (blob, name) => {
 }
 
 function ModalShell({ title, subtitle, icon: Icon, onClose, children }) {
+  const dialogRef = useRef(null)
+  useDialogAccessibility(dialogRef, onClose)
   return <div className="modal-backdrop advanced-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-    <section className="tool-modal advanced-modal" role="dialog" aria-modal="true" aria-label={title}>
+    <section ref={dialogRef} tabIndex={-1} className="tool-modal advanced-modal" role="dialog" aria-modal="true" aria-label={title}>
       <div className="modal-head"><div className="modal-title"><span className="tool-icon"><Icon size={20}/></span><div><h2>{title}</h2><p>{subtitle}</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X/></button></div>
       <div className="modal-body advanced-body">{children}</div>
     </section>
