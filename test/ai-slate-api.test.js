@@ -6,7 +6,7 @@ import handler from '../api/ai-slate.js'
 function mockRequest(body, ip = `test-${Math.random()}`) {
   return Object.assign(new EventEmitter(), {
     method: 'POST',
-    headers: { 'x-forwarded-for': ip },
+    headers: { 'x-vercel-forwarded-for': ip },
     socket: {},
     body: JSON.stringify(body),
   })
