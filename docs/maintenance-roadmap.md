@@ -86,3 +86,11 @@ This roadmap is based on a static source review of the repository. It is not a c
 - Changed the music library's Vite asset glob from eager URL imports to on-demand URL module loading.
 - The selected track URL is resolved only when that track is selected; the audio element retains `preload="none"` and playback behavior remains user-initiated.
 - Audio files remain in the repository and build output; this change defers browser requests for unselected track URLs and reduces eager module-graph work. It does not address distribution rights or external hosting.
+
+
+## Completed in v2.7 mobile loading pass
+
+- Consolidated the five Google Font families used by the interface into the single stylesheet link in `index.html`.
+- Removed the CSS-level Google Fonts `@import`, which previously introduced a second stylesheet request after the main CSS was discovered.
+- Kept all existing font families and weights to avoid changing the visual design; the combined Google Fonts stylesheet retains `display=swap`.
+- This reduces the font stylesheet request chain; actual Core Web Vitals scores still require field or Lighthouse measurements on representative mobile devices.
