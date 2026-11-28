@@ -102,3 +102,9 @@ This roadmap is based on a static source review of the repository. It is not a c
 - Keep initial category thresholds warning-only while establishing a repeatable baseline; Lighthouse scores must not block CI until runner variance and representative results have been reviewed.
 - Save Lighthouse JSON/HTML output as a short-lived GitHub Actions artifact (14 days) for comparison.
 - CI results are lab measurements, not field Core Web Vitals; use real-user data and repeat runs on representative devices before claiming user-visible improvements.
+
+## v2.9 — mobile rendering follow-up
+- Lighthouse mobile baseline (2026-11-28): Performance 0.53, Accessibility 1.00, Best Practices 0.93, SEO 0.91; LCP 4.33 s, TBT 1,584 ms, CLS 0.
+- Disable the continuously animated gradient layer on tool cards for touch/coarse-pointer devices while preserving the one-time card entrance motion.
+- Load the existing Google Fonts stylesheet asynchronously with a print-media swap and a no-JavaScript fallback to reduce render-blocking time.
+- Re-run tests, production build, and mobile Lighthouse in CI; compare results before considering merge.
