@@ -234,8 +234,12 @@ export function PdfToolkitModal({ onClose }) {
     setError(''); setMessage(''); setProgress(0)
     const pdfFiles = files.filter(file => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))
     if (!pdfFiles.length) { setError('Pilih setidaknya satu file PDF.'); return }
-    if (pdfFiles.some(file => file.size > 60 * 1024 * 1024)) { setError('Setiap PDF dibatasi maksimal 60 MB.'); return }
-    if (pdfFiles.length > 12 || pdfFiles.reduce((total, file) => total + file.size, 0) > 150 * 1024 * 1024) { setError('Maksimal 12 file dan total ukuran 150 MB.'); return }
+    const constrainedDevice = window.matchMedia?.('(pointer: coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4)
+    const maxFileBytes = constrainedDevice ? 25 * 1024 * 1024 : 60 * 1024 * 1024
+    const maxTotalBytes = constrainedDevice ? 60 * 1024 * 1024 : 150 * 1024 * 1024
+    const maxFiles = constrainedDevice ? 6 : 12
+    if (pdfFiles.some(file => file.size > maxFileBytes)) { setError(`Setiap PDF dibatasi maksimal ${Math.round(maxFileBytes / 1024 / 1024)} MB pada perangkat ini.`); return }
+    if (pdfFiles.length > maxFiles || pdfFiles.reduce((total, file) => total + file.size, 0) > maxTotalBytes) { setError(`Maksimal ${maxFiles} file dan total ukuran ${Math.round(maxTotalBytes / 1024 / 1024)} MB pada perangkat ini.`); return }
     if (mode === 'merge' && pdfFiles.length < 2) { setError('Pilih minimal dua PDF untuk digabung.'); return }
     if (mode !== 'merge' && pdfFiles.length !== 1) { setError('Untuk ekstrak, susun ulang, atau optimasi, pilih tepat satu PDF.'); return }
     setBusy(true)
@@ -245,7 +249,9 @@ export function PdfToolkitModal({ onClose }) {
         const merged = await PDFDocument.create()
         for (let i = 0; i < pdfFiles.length; i++) {
           const source = await PDFDocument.load(await pdfFiles[i].arrayBuffer(), { ignoreEncryption: false })
-          const pages = await merged.copyPages(source, source.getPageIndices())
+          totalPages += source.getPageCount()
+         if (totalPages > (constrainedDevice ? 120 : 300)) throw new Error(`Gabungan dibatasi ${constrainedDevice ? 120 : 300} halaman pada perangkat ini.`)
+         const pages = await merged.copyPages(source, source.getPageIndices())
           pages.forEach(page => merged.addPage(page))
           setProgress(Math.round((i + 1) / pdfFiles.length * 100))
         }
@@ -426,8 +432,10 @@ export function OcrWorkbenchModal({ onClose }) {
       setStatus('Selesai')
       await worker.terminate()
       workerRef.current = null
-    } catch (error) { setError(error.message || 'OCR gagal. Periksa koneksi untuk mengunduh model bahasa.') }
-    finally { setBusy(false) }
+    } catch (error) {
+      if (workerRef.current) { await workerRef.current.terminate().catch(() => {}); workerRef.current = null }
+      setError(error.message || 'OCR gagal. Periksa koneksi untuk mengunduh model bahasa.')
+    } finally { setBusy(false) }
   }
   return <ModalShell title="OCR Gambar" subtitle="Ekstrak teks dari foto atau screenshot" icon={FileSearch} onClose={onClose}>
     <Field label="Pilih gambar" hint="JPG, PNG, WebP · maksimal 10 MB"><input className="advanced-file-input" type="file" accept="image/*" onChange={event => {choose(event.target.files?.[0]); event.target.value = ''}}/></Field>
