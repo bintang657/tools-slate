@@ -410,6 +410,8 @@ function InfoPage({page,onClose}){
 
 function ToolCard({tool,onClick,favorite,onFavorite,index=0}){const Icon=tool.icon;const trackPointer=e=>{if(e.pointerType==='touch')return;const bounds=e.currentTarget.getBoundingClientRect();e.currentTarget.style.setProperty('--mx',`${e.clientX-bounds.left}px`);e.currentTarget.style.setProperty('--my',`${e.clientY-bounds.top}px`)};return <article className={`tool-card ${tool.comingSoon?'coming-soon':''}`} style={{'--card-index':index}} onPointerMove={trackPointer} onClick={()=>!tool.comingSoon&&onClick()}><div className="card-top"><span className="tool-icon"><Icon size={20}/></span><div className="card-badges">{tool.tag&&<span className={`tag ${tool.tag==='API'?'api':''}`}>{tool.tag}</span>}<button type="button" className={`fav-btn ${favorite?'saved':''}`} onClick={e=>{e.stopPropagation();onFavorite()}} aria-label={`${favorite?'Hapus dari':'Tambahkan ke'} favorit: ${tool.name}`} aria-pressed={favorite}><Star size={15} fill={favorite?'currentColor':'none'}/></button></div></div><h3>{tool.name}</h3><p>{tool.desc}</p>{tool.comingSoon?<span className="card-open">Coming soon</span>:<button type="button" className="card-open" aria-label={`Buka ${tool.name}`}>{'Open tool'} <ArrowUpRight size={15}/></button>}</article>}
 
+const TOOL_SAMPLES={json:['{"name":"Slate","tools":["JSON","Base64"]}','pretty'],base64:['Halo, Slate!','encode'],url:['https://tools-slate.vercel.app/?q=halo dunia','encode'],hash:['Slate tools'],uuid:['','3'],html:['<h1>Halo & selamat datang</h1>','encode'],text:['Tools Slate bikin kerja lebih mudah.','title'],words:['Tools Slate bikin kerja lebih mudah.'],timestamp:['1735689600','to'],unit:['42','km-mi'],percentage:['100','', '15'],color:['#79D9FF'],regex:['\\d+','Versi 2.1 dan 3 tools','g'],markdown:['# Halo\nTools **Slate**.'],qr:['https://tools-slate.vercel.app'],weather:['Surabaya'],currency:['100','USD','IDR'],ip:['8.8.8.8'],dns:['example.com','A'],urlscan:['https://example.org'],ssl:['example.com']}
+
 function ToolModal({tool,onClose}){
  const dialogRef=useRef(null)
  useDialogAccessibility(dialogRef,onClose)
@@ -445,8 +447,7 @@ function ToolModal({tool,onClose}){
  const copy=async()=>{if(!output)return;try{await navigator.clipboard.writeText(output);setError('Hasil disalin ke clipboard.')}catch{setError('Clipboard tidak tersedia di browser ini.')}}
  const download=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([output],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=`tools-slate-${tool.id}-result.txt`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
  const loadSample=()=>{
-  const samples={json:['{"name":"Slate","tools":["JSON","Base64"]}','pretty'],base64:['Halo, Slate!','encode'],url:['https://tools-slate.vercel.app/?q=halo dunia','encode'],hash:['Slate tools'],uuid:['','3'],html:['<h1>Halo & selamat datang</h1>','encode'],text:['Tools Slate bikin kerja lebih mudah.','title'],words:['Tools Slate bikin kerja lebih mudah.'],timestamp:['1735689600','to'],unit:['42','km-mi'],percentage:['100','', '15'],color:['#79D9FF'],regex:['\\d+','Versi 2.1 dan 3 tools','g'],markdown:['# Halo\nTools **Slate**.'],qr:['https://tools-slate.vercel.app'],weather:['Surabaya'],currency:['100','USD','IDR'],ip:['8.8.8.8'],dns:['example.com','A'],urlscan:['https://example.org'],ssl:['example.com']}
-  const sample=samples[tool.id]
+  const sample=TOOL_SAMPLES[tool.id]
   if(!sample)return
   setValue(sample[0]??'');setExtra(sample[1]??'');setExtra2(sample[2]??'');setOutput('');setResult(null);setError('')
  }
@@ -462,7 +463,7 @@ function ToolModal({tool,onClose}){
  {tool.id==='color'&&<div className="color-preview" style={{background:/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)?(value.startsWith('#')?value:`#${value}`):'#64748b'}}/>}
 
 
- <div className="tool-run-actions">{samples[tool.id]&&<button type="button" className="tool-sample-btn" onClick={loadSample} disabled={busy}>Muat contoh</button>}<button className="run-btn" onClick={run} disabled={busy} aria-busy={busy}>{busy?<RefreshCw className="spin" size={17}/>:<Zap size={17}/>} {busy?'Memproses…':'Jalankan tool'}</button></div>
+ <div className="tool-run-actions">{TOOL_SAMPLES[tool.id]&&<button type="button" className="tool-sample-btn" onClick={loadSample} disabled={busy}>Muat contoh</button>}<button className="run-btn" onClick={run} disabled={busy} aria-busy={busy}>{busy?<RefreshCw className="spin" size={17}/>:<Zap size={17}/>} {busy?'Memproses…':'Jalankan tool'}</button></div>
  {error&&<div className={`notice ${error.includes('disalin')?'success':''}`} role="status" aria-live="polite">{error}</div>}
  {output&&<div className="output-wrap"><div className="output-head"><span>HASIL</span><div><button type="button" onClick={copy}><Copy size={14}/> Salin</button><button type="button" onClick={download}><Download size={14}/> Simpan</button></div></div><pre aria-live="polite">{output}</pre></div>}
  {result?.qr&&<div className="qr-result"><img src={result.qr} alt="Generated QR code"/><a href={result.qr} download="tools-slate-qr.png" target="_blank" rel="noreferrer"><Download size={15}/> Open / save QR</a></div>}
