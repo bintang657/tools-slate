@@ -1,0 +1,67 @@
+# Tools Slate — maintenance and V2.2 roadmap
+
+This roadmap is based on a static source review of the repository. It is not a claim that every browser flow, deployment setting, or production behavior has been exercised.
+
+## Completed in this branch
+
+- Stabilized the hero media frame and removed the animated pseudo-element layer associated with the reported mid-banner seam.
+- Disabled transform animation on the hero video so the video stays aligned with its clipping frame.
+- Added a CSS custom property for a separately configurable hero background image.
+- Added project setup, environment-variable, API-route, deployment, and custom-background documentation.
+
+## Priority 0 — verify the visual foundation
+
+- [ ] Add the chosen background image to `public/media/hero-background.jpg`.
+- [ ] Verify the hero at 320 px, 390 px, 768 px, 1024 px, and desktop widths.
+- [ ] Verify video with and without autoplay support, and confirm the background remains visible when the video fails.
+- [ ] Check light/dark themes and reduced-motion behavior.
+- [ ] Capture before/after screenshots for the hero.
+
+## Priority 1 — reliability and security
+
+- [ ] Replace per-process in-memory rate limits with a shared store (Redis or an equivalent managed service) when production traffic requires consistent quotas.
+- [ ] Prefer trusted platform-provided client identity headers; do not blindly trust arbitrary forwarded IP headers.
+- [ ] Add API tests for social downloader validation, upstream failures, media signatures, size caps, and certificate transparency responses.
+- [ ] Add structured, privacy-conscious error monitoring; never log API keys, raw passwords, or full private prompts.
+- [ ] Add dependency and secret scanning to CI.
+- [ ] Review dependency updates and lockfile reproducibility regularly.
+
+## Priority 1 — maintainable frontend
+
+- [ ] Split the large application entry point into feature components and hooks in small, reviewable changes.
+- [ ] Split the stylesheet by feature (shell, hero, tool catalog, modals, AI chat) while preserving import order and cascade behavior.
+- [ ] Add a visual regression baseline before removing legacy selectors.
+- [ ] Add modal focus management: focus initial control, trap focus, close on Escape, restore focus to trigger.
+- [ ] Add labels and keyboard checks to all interactive controls.
+
+## Priority 1 — product behavior accuracy
+
+- [ ] Label the current Canvas-based photo enlargement as interpolation/upscaling, not AI super-resolution, unless a real super-resolution model is integrated.
+- [ ] Explain that PDF rasterization can reduce text selection/searchability; offer a preservation-first path where feasible.
+- [ ] Explain browser CORS restrictions in API Workbench; avoid proxying arbitrary URLs from the server.
+- [ ] Keep third-party QR/weather/currency services clearly disclosed and handle provider outages gracefully.
+- [ ] Provide export/backup guidance for user data stored in localStorage.
+
+## Priority 2 — Slate AI
+
+- [ ] Introduce a provider interface before adding another AI provider.
+- [ ] Keep provider credentials on the server and add per-provider timeout/error normalization.
+- [ ] Add chat search, conversation export, and clearer context/attachment limits.
+- [ ] Test SSE disconnect, cancellation, malformed upstream events, and quota errors.
+
+## Priority 2 — performance and assets
+
+- [ ] Audit the 11 bundled music tracks; confirm distribution rights and add attribution where required.
+- [ ] Consider moving large audio assets to an appropriate CDN/object store and load them on demand.
+- [ ] Compress images and use responsive formats.
+- [ ] Measure production bundle size and Core Web Vitals before and after changes.
+
+## Release checklist
+
+- [ ] `npm ci`
+- [ ] `npm test`
+- [ ] `npm run build`
+- [ ] Verify Vercel preview deployment and all server-side environment variables.
+- [ ] Smoke-test the main tools and API routes.
+- [ ] Check mobile layout, keyboard navigation, and reduced motion.
+- [ ] Review the GitHub Actions result before merging.

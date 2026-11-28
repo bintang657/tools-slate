@@ -1755,3 +1755,52 @@ footer>span { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:.04
 .info-panel .info-card small { color: #b5cad8; }
 .info-panel .info-card > svg { color: #a9e6ff; }
 .info-panel .info-icon { border-color: rgba(135,205,235,.32); background: linear-gradient(145deg, #1a3b55, #10253a); color: #c4edff; }
+
+
+/* Tools Slate v2.2 — stable hero media and user-customizable background.
+   To use a custom image, place it at /public/media/hero-background.jpg and
+   change --slate-hero-background below to url('/media/hero-background.jpg'). */
+:root {
+  --slate-hero-background: none;
+}
+.app-shell.nexus-theme .nexus-hero .hero-art {
+  position: relative;
+  isolation: isolate;
+  background-color: #071522 !important;
+  background-image:
+    linear-gradient(105deg, rgba(5,16,28,.38), rgba(7,24,39,.12)),
+    var(--slate-hero-background),
+    radial-gradient(ellipse at 72% 18%, #24516c 0%, #142b42 48%, #071522 100%) !important;
+  background-position: center, center, center;
+  background-size: cover, cover, cover;
+  background-repeat: no-repeat;
+  contain: paint;
+}
+.app-shell.nexus-theme .nexus-hero .hero-video {
+  display: block;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0 !important;
+  outline: 0 !important;
+  transform: translate3d(0,0,0) !important;
+  animation: none !important;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: auto;
+}
+.app-shell.nexus-theme .nexus-hero .hero-art::before {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+}
+.app-shell.nexus-theme .nexus-hero .hero-art,
+.app-shell.nexus-theme .nexus-hero .hero-video {
+  box-sizing: border-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.nexus-theme .nexus-hero .hero-video {
+    animation: none !important;
+    transform: none !important;
+  }
+}
