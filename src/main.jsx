@@ -150,12 +150,31 @@ function App(){
   },[selectedAlbum])
   useEffect(()=>{const audio=audioRef.current;if(audio){audio.volume=volume;audio.muted=muted}},[volume,muted])
   useEffect(()=>{
-    const audio=audioRef.current;if(!audio)return
-    const source=currentTrack?.src
-    if(!source){audio.pause();audio.removeAttribute('src');audio.load();if(playing)setPlaying(false);return}
-    const resolved=new URL(source,document.baseURI).href
-    if(audio.src!==resolved){audio.pause();audio.src=source;audio.load();setAudioTime(0);setAudioDuration(0)}
-    if(playing){if(audio.paused)audio.play().catch(()=>setPlaying(false))}else if(!audio.paused)audio.pause()
+    const audio=audioRef.current
+    if(!audio)return
+    let cancelled=false
+    if(!currentTrack){
+      audio.pause();audio.removeAttribute('src');audio.load()
+      if(playing)setPlaying(false)
+      return
+    }
+    const syncTrack=async()=>{
+      try{
+        const source=await currentTrack.load()
+        if(cancelled)return
+        const resolved=new URL(source,document.baseURI).href
+        if(audio.src!==resolved){
+          audio.pause();audio.src=source;audio.load()
+          setAudioTime(0);setAudioDuration(0)
+        }
+        if(playing){if(audio.paused)await audio.play()}
+        else if(!audio.paused)audio.pause()
+      }catch{
+        if(!cancelled)setPlaying(false)
+      }
+    }
+    syncTrack()
+    return()=>{cancelled=true}
   },[currentTrack,playing])
   const audioAvailable=!!currentTrack
   const canControlVolume=audioAvailable
