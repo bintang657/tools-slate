@@ -94,3 +94,11 @@ This roadmap is based on a static source review of the repository. It is not a c
 - Removed the CSS-level Google Fonts `@import`, which previously introduced a second stylesheet request after the main CSS was discovered.
 - Kept all existing font families and weights to avoid changing the visual design; the combined Google Fonts stylesheet retains `display=swap`.
 - This reduces the font stylesheet request chain; actual Core Web Vitals scores still require field or Lighthouse measurements on representative mobile devices.
+
+
+## In progress — v2.8 mobile performance measurement
+
+- Add a Lighthouse CI run against the production Vite preview using Lighthouse's mobile form factor.
+- Keep initial category thresholds warning-only while establishing a repeatable baseline; Lighthouse scores must not block CI until runner variance and representative results have been reviewed.
+- Save Lighthouse JSON/HTML output as a short-lived GitHub Actions artifact (14 days) for comparison.
+- CI results are lab measurements, not field Core Web Vitals; use real-user data and repeat runs on representative devices before claiming user-visible improvements.
