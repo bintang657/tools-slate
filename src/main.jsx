@@ -11,7 +11,9 @@ import {
   SkipBack, SkipForward, UserRound, Info, CircleHelp, MessageCircle, ShoppingCart, Compass, Pause,
   DownloadCloud, WandSparkles, Wrench, Grid2X2, Music2, Video, Smartphone, Image, Battery, BatteryCharging
 } from 'lucide-react'
-import { PhotoHdModal, Mp4ToMp3Modal } from './media-tools.jsx'
+const loadMediaModal = name => React.lazy(() => import('./media-tools.jsx').then(module => ({ default: module[name] })))
+const PhotoHdModal = loadMediaModal('PhotoHdModal')
+const Mp4ToMp3Modal = loadMediaModal('Mp4ToMp3Modal')
 const loadAdvancedModal = name => React.lazy(() => import('./advanced-tools.jsx').then(module => ({ default: module[name] })))
 const ApiWorkbenchModal = loadAdvancedModal('ApiWorkbenchModal')
 const JsonStudioModal = loadAdvancedModal('JsonStudioModal')
