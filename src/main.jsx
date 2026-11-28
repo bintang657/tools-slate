@@ -99,12 +99,41 @@ function detectVisitorDetails(){
   return {country,browser,device:isTablet?'Tablet':isMobile?'Mobile':'Desktop'}
 }
 
+class ToolLoadBoundary extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { failed: false }
+  }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch(error) {
+    console.error('Tools Slate: tool interface failed to render.', error)
+  }
+  render() {
+    if (this.state.failed) {
+      return <div className="modal-backdrop advanced-backdrop">
+        <section className="tool-modal advanced-modal" role="alert" aria-live="assertive">
+          <div className="modal-head"><div className="modal-title"><div><h2>Tool gagal dibuka</h2><p>Komponen tool tidak berhasil dimuat. Halaman utama tetap aman.</p></div></div></div>
+          <div className="modal-body advanced-body">
+            <p>Periksa koneksi lalu coba buka tool lagi. Jika masalah berulang, laporkan nama tool ke developer.</p>
+            <button type="button" className="run-btn advanced-run" onClick={this.props.onClose}>Kembali ke Tools</button>
+          </div>
+        </section>
+      </div>
+    }
+    return this.props.children
+  }
+}
+
 function App(){
   const [active,setActive]=useState('All'), [query,setQuery]=useState(''), [selected,setSelected]=useState(null), [mobile,setMobile]=useState(false), [slateOpen,setSlateOpen]=useState(false)
   const [menuOpen,setMenuOpen]=useState(false), [musicPanelOpen,setMusicPanelOpen]=useState(false), [infoPage,setInfoPage]=useState(null), [playing,setPlaying]=useState(false), [trackIndex,setTrackIndex]=useState(0)
   const [selectedAlbum,setSelectedAlbum]=useState(()=>musicAlbums[0]?.name||''), [volume,setVolume]=useState(0.72), [muted,setMuted]=useState(false)
   const [audioTime,setAudioTime]=useState(0), [audioDuration,setAudioDuration]=useState(0)
   const audioRef=useRef(null)
+  const heroVideoRef=useRef(null)
+  const heroWasPlayingRef=useRef(false)
   const portalRoot=document.getElementById('overlay-root')
   const visualizerRef=useRef(null), audioContextRef=useRef(null), mediaSourceRef=useRef(null), analyserRef=useRef(null)
   const [dark,setDark]=useState(true)
@@ -113,6 +142,18 @@ function App(){
   const [onlyFav,setOnlyFav]=useState(false), [onlyRecent,setOnlyRecent]=useState(false), [sortBy,setSortBy]=useState('default')
   const [visitorDetails]=useState(detectVisitorDetails)
   const [batteryInfo,setBatteryInfo]=useState({level:null,charging:false,supported:null})
+  useEffect(()=>{
+    const video=heroVideoRef.current
+    if(!video)return
+    const overlayOpen=Boolean(selected||slateOpen||infoPage||menuOpen||musicPanelOpen)
+    if(overlayOpen){
+      heroWasPlayingRef.current=!video.paused
+      video.pause()
+    }else if(heroWasPlayingRef.current){
+      heroWasPlayingRef.current=false
+      video.play().catch(()=>{})
+    }
+  },[selected,slateOpen,infoPage,menuOpen,musicPanelOpen])
   useEffect(()=>{
     let disposed=false
     let batteryManager
@@ -313,7 +354,7 @@ function App(){
     </div>}
     {infoPage&&<InfoPage page={infoPage} onClose={()=>setInfoPage(null)}/> }
     <main id="top" className="nexus-main">
-      <section className="nexus-hero"><div className="hero-art">{heroVideo&&<video className="hero-video" autoPlay muted loop playsInline onError={e=>{e.currentTarget.style.display="none"}}><source src={heroVideo} type="video/mp4"/></video>}<div className="hero-art-glow"/><div className="hero-art-copy"><span>TOOLS SLATE</span><small>YOUR DIGITAL SPACE</small></div></div></section>
+      <section className="nexus-hero"><div className="hero-art">{heroVideo&&<video ref={heroVideoRef} className="hero-video" autoPlay muted loop playsInline onError={e=>{e.currentTarget.style.display="none"}}><source src={heroVideo} type="video/mp4"/></video>}<div className="hero-art-glow"/><div className="hero-art-copy"><span>TOOLS SLATE</span><small>YOUR DIGITAL SPACE</small></div></div></section>
       <section className="visitor-panel"><div className="visitor-avatar"><UserRound/></div><div className="visitor-data"><div><Globe2/> <span>NEGARA</span> <b title="Perkiraan otomatis dari zona waktu dan bahasa perangkat">{visitorDetails.country}</b><Smartphone/> <span>DEVICE</span> <b>{visitorDetails.device}</b></div><div><Globe2/> <span>BROWSER</span> <b>{visitorDetails.browser}</b>{batteryInfo.charging?<BatteryCharging/>:<Battery/>} <span>BATERAI</span> <b className="battery-value" role="status" aria-live="polite" title={batteryInfo.supported===false?'Informasi baterai tidak didukung browser ini':batteryInfo.charging?'Sedang mengisi daya':'Level baterai perangkat'}>{batteryInfo.supported===false?'N/A':batteryInfo.level===null?'--':`${batteryInfo.level}%${batteryInfo.charging?' · Mengisi':''}`}</b></div><div className="visitor-tags"><span className="visitor-chip"><Activity/> Tools aktif</span><span className="visitor-chip role-chip">Member</span></div></div></section>
       <section className="tools-section nexus-tools" id="tools"><div className="nexus-toolbar"><div className="category-row">{tabs.map(([name,Icon])=><button key={name} type="button" aria-pressed={active===name} className={`category-pill ${active===name?'active':''}`} onClick={()=>{setActive(name);setOnlyFav(false);setOnlyRecent(false)}}><Icon size={17}/>{name}</button>)}</div></div>
         <div className="section-heading nexus-section-heading"><div><h2><Grid2X2/> {onlyFav?'Favorit':onlyRecent?'Terakhir dipakai':active==='All'?'Semua Tools':active}</h2><p>Temukan tools yang kamu butuhkan.</p></div><span className="result-count" aria-live="polite">{filtered.length} TOOLS</span></div>
@@ -325,8 +366,8 @@ function App(){
       </section>
     </main>
     {portalRoot&&!selected&&!infoPage&&!menuOpen&&!slateOpen&&createPortal(<button className="slate-fab" onClick={()=>setSlateOpen(true)} aria-label="Buka Slate" aria-expanded={slateOpen}><img className="slate-mascot-image" src="/media/slate-mascot.png" alt="" aria-hidden="true" draggable="false" onError={event=>event.currentTarget.closest('.slate-fab')?.classList.add('slate-fab-image-missing')}/></button>,portalRoot)}
-    {portalRoot&&slateOpen&&createPortal(<React.Suspense fallback={<div className="ai-widget-loading" role="status">Membuka Slate…</div>}><AISlateModal onClose={()=>setSlateOpen(false)}/></React.Suspense>,portalRoot)}
-    {selected&&<React.Suspense fallback={<div className="modal-backdrop advanced-backdrop"><div className="advanced-loading" role="status"><span className="spin">◌</span> Memuat tool…</div></div>}>
+    {portalRoot&&slateOpen&&createPortal(<ToolLoadBoundary onClose={()=>setSlateOpen(false)}><React.Suspense fallback={<div className="ai-widget-loading" role="status">Membuka Slate…</div>}><AISlateModal onClose={()=>setSlateOpen(false)}/></React.Suspense></ToolLoadBoundary>,portalRoot)}
+    {selected&&<ToolLoadBoundary key={selected.id} onClose={()=>setSelected(null)}><React.Suspense fallback={<div className="modal-backdrop advanced-backdrop"><div className="advanced-loading" role="status"><span className="spin">◌</span> Memuat tool…</div></div>}>
       {(selected.id==='socialdownloader'||selected.id==='social-downloader'||selected.name?.trim().toLowerCase()==='social media downloader')?<SocialDownloaderModal key={`social-${selected.id}`} onClose={()=>setSelected(null)}/>
         :selected.id==='lyricssearch'?<LyricsSearchModal key={selected.id} onClose={()=>setSelected(null)}/>
         :selected.id==='photohd'?<PhotoHdModal key={selected.id} onClose={()=>setSelected(null)}/>
@@ -340,7 +381,7 @@ function App(){
         :selected.id==='regex'?<RegexWorkbenchModal key={selected.id} onClose={()=>setSelected(null)}/>
         :selected.id==='jwt'?<JwtWorkbenchModal key={selected.id} onClose={()=>setSelected(null)}/>
         :<ToolModal key={selected.id} tool={selected} onClose={()=>setSelected(null)}/>}
-    </React.Suspense>}
+    </React.Suspense></ToolLoadBoundary>}
   </div>
 }
 function InfoPage({page,onClose}){

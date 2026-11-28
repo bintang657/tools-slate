@@ -57,8 +57,8 @@ export function PhotoHdModal({ onClose }) {
       const factor = Number(scale)
       const width = Math.round(image.naturalWidth * factor)
       const height = Math.round(image.naturalHeight * factor)
-      if (width * height > 24_000_000 || Math.max(width, height) > 8192) {
-        throw new Error('Resolusi hasil terlalu besar untuk diproses dengan aman. Pilih skala lebih kecil atau foto sumber yang lebih kecil.')
+      if (width * height > 12_000_000 || Math.max(width, height) > 6000) {
+        throw new Error('Batas aman hasil adalah 12 megapiksel dan sisi terpanjang 6.000 px. Pilih skala lebih kecil atau foto sumber yang lebih kecil.')
       }
       const canvas = document.createElement('canvas')
       canvas.width = width
@@ -96,6 +96,31 @@ export function PhotoHdModal({ onClose }) {
   </div>
 }
 
+async function readVideoDuration(file) {
+  const url = URL.createObjectURL(file)
+  const video = document.createElement('video')
+  video.preload = 'metadata'
+  try {
+    return await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => finish(reject, new Error('Tidak dapat membaca durasi video. Coba file MP4 lain.')), 10000)
+      const finish = (callback, value) => {
+        clearTimeout(timer)
+        video.onloadedmetadata = null
+        video.onerror = null
+        video.removeAttribute('src')
+        video.load()
+        callback(value)
+      }
+      video.onloadedmetadata = () => finish(resolve, video.duration)
+      video.onerror = () => finish(reject, new Error('Metadata video tidak dapat dibaca oleh browser.'))
+      video.src = url
+      video.load()
+    })
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export function Mp4ToMp3Modal({ onClose }) {
   const dialogRef = useRef(null)
   useDialogAccessibility(dialogRef, onClose)
@@ -122,13 +147,20 @@ export function Mp4ToMp3Modal({ onClose }) {
     setBusy(true)
     let audioContext
     try {
-      if (file.size > 100 * 1024 * 1024) throw new Error('Ukuran video maksimal 100 MB agar aman diproses di browser.')
+      if (file.size > 50 * 1024 * 1024) throw new Error('Ukuran video maksimal 50 MB agar aman diproses di browser.')
       if (file.type !== 'video/mp4' && !/\.mp4$/i.test(file.name)) throw new Error('Pilih file video MP4 yang valid.')
       const AudioContextClass = window.AudioContext || window.webkitAudioContext
       if (!AudioContextClass) throw new Error('Browser ini belum mendukung pemrosesan audio.')
+      const duration = await readVideoDuration(file)
+      const mobileLimit = window.matchMedia?.('(pointer: coarse)').matches
+      const maxDuration = mobileLimit ? 180 : 240
+      if (!Number.isFinite(duration) || duration <= 0 || duration > maxDuration) {
+        throw new Error(`Durasi video dibatasi ${Math.floor(maxDuration / 60)} menit pada perangkat ini untuk mencegah kehabisan memori.`)
+      }
       audioContext = new AudioContextClass()
       let buffer = await audioContext.decodeAudioData(await file.arrayBuffer())
       const channels = Math.min(buffer.numberOfChannels, 2)
+      if (buffer.length * channels * 4 > 96 * 1024 * 1024) throw new Error('Audio hasil decode terlalu besar untuk diproses dengan aman di browser ini.')
       if (!buffer.length || !channels) throw new Error('Audio tidak ditemukan di dalam video ini.')
       const supportedRates = [44100, 48000, 32000, 24000, 22050, 16000, 12000, 11025, 8000]
       if (!supportedRates.includes(buffer.sampleRate)) {
@@ -196,7 +228,7 @@ export function Mp4ToMp3Modal({ onClose }) {
     <section ref={dialogRef} tabIndex={-1} className="tool-modal media-tool-modal" role="dialog" aria-modal="true" aria-labelledby="mp4-mp3-title">
       <div className="modal-head"><div className="modal-title"><span className="tool-icon"><AudioLines size={20}/></span><div><h2 id="mp4-mp3-title">MP4 to MP3</h2><p>Ekstrak dan konversi audio dari video</p></div></div><button className="icon-btn" onClick={onClose} aria-label="Tutup"><X/></button></div>
       <div className="modal-body media-tool-body">
-        <label className="media-file-pick"><Upload size={19}/><span><b>{file ? file.name : 'Pilih video MP4'}</b><small>MP4 · Maksimal 100 MB</small></span><input type="file" accept="video/mp4,.mp4" disabled={busy} onChange={e => { setFile(e.target.files?.[0] || null); setError(''); setResult(null); setProgress(0); if (resultRef.current) URL.revokeObjectURL(resultRef.current); resultRef.current = ''; e.target.value = '' }}/></label>
+        <label className="media-file-pick"><Upload size={19}/><span><b>{file ? file.name : 'Pilih video MP4'}</b><small>MP4 · Maksimal 50 MB, 3–4 menit</small></span><input type="file" accept="video/mp4,.mp4" disabled={busy} onChange={e => { setFile(e.target.files?.[0] || null); setError(''); setResult(null); setProgress(0); if (resultRef.current) URL.revokeObjectURL(resultRef.current); resultRef.current = ''; e.target.value = '' }}/></label>
         {file && <div className="media-file-info"><span><b>{file.name}</b><small>{formatSize(file.size)}</small></span><button disabled={busy} onClick={() => { setFile(null); setResult(null); setError(''); if (resultRef.current) URL.revokeObjectURL(resultRef.current); resultRef.current = '' }} aria-label="Hapus video"><X size={16}/></button></div>}
         <div className="media-control-row"><label htmlFor="mp3-bitrate">Kualitas MP3</label><CustomSelect id="mp3-bitrate" ariaLabel="Kualitas MP3" value={bitrate} onChange={e => setBitrate(e.target.value)} options={[{value:"128",label:"128 kbps — ukuran kecil"},{value:"192",label:"192 kbps — seimbang"},{value:"256",label:"256 kbps — kualitas tinggi"}]}/></div>
         <button className="run-btn" onClick={convert} disabled={!file || busy}>{busy ? <RefreshCw className="spin" size={17}/> : <AudioLines size={17}/>} {busy ? `Mengonversi... ${progress}%` : 'Konversi ke MP3'}</button>

@@ -234,8 +234,12 @@ export function PdfToolkitModal({ onClose }) {
     setError(''); setMessage(''); setProgress(0)
     const pdfFiles = files.filter(file => file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf'))
     if (!pdfFiles.length) { setError('Pilih setidaknya satu file PDF.'); return }
-    if (pdfFiles.some(file => file.size > 60 * 1024 * 1024)) { setError('Setiap PDF dibatasi maksimal 60 MB.'); return }
-    if (pdfFiles.length > 12 || pdfFiles.reduce((total, file) => total + file.size, 0) > 150 * 1024 * 1024) { setError('Maksimal 12 file dan total ukuran 150 MB.'); return }
+    const constrainedDevice = window.matchMedia?.('(pointer: coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4)
+    const maxFileBytes = constrainedDevice ? 25 * 1024 * 1024 : 60 * 1024 * 1024
+    const maxTotalBytes = constrainedDevice ? 60 * 1024 * 1024 : 150 * 1024 * 1024
+    const maxFiles = constrainedDevice ? 6 : 12
+    if (pdfFiles.some(file => file.size > maxFileBytes)) { setError(`Setiap PDF dibatasi maksimal ${Math.round(maxFileBytes / 1024 / 1024)} MB pada perangkat ini.`); return }
+    if (pdfFiles.length > maxFiles || pdfFiles.reduce((total, file) => total + file.size, 0) > maxTotalBytes) { setError(`Maksimal ${maxFiles} file dan total ukuran ${Math.round(maxTotalBytes / 1024 / 1024)} MB pada perangkat ini.`); return }
     if (mode === 'merge' && pdfFiles.length < 2) { setError('Pilih minimal dua PDF untuk digabung.'); return }
     if (mode !== 'merge' && pdfFiles.length !== 1) { setError('Untuk ekstrak, susun ulang, atau optimasi, pilih tepat satu PDF.'); return }
     setBusy(true)
@@ -245,7 +249,9 @@ export function PdfToolkitModal({ onClose }) {
         const merged = await PDFDocument.create()
         for (let i = 0; i < pdfFiles.length; i++) {
           const source = await PDFDocument.load(await pdfFiles[i].arrayBuffer(), { ignoreEncryption: false })
-          const pages = await merged.copyPages(source, source.getPageIndices())
+          totalPages += source.getPageCount()
+         if (totalPages > (constrainedDevice ? 120 : 300)) throw new Error(`Gabungan dibatasi ${constrainedDevice ? 120 : 300} halaman pada perangkat ini.`)
+         const pages = await merged.copyPages(source, source.getPageIndices())
           pages.forEach(page => merged.addPage(page))
           setProgress(Math.round((i + 1) / pdfFiles.length * 100))
         }
@@ -352,7 +358,7 @@ export function ImagePrivacyModal({ onClose }) {
     setError(''); setBusy(true)
     try {
       const image = new window.Image(); image.src = preview; await image.decode()
-      if (image.naturalWidth * image.naturalHeight > 50_000_000) throw new Error('Resolusi sumber terlalu besar untuk diproses di browser.')
+      if (image.naturalWidth * image.naturalHeight > 16_000_000) throw new Error('Resolusi sumber melebihi batas aman 16 megapiksel untuk pemrosesan browser.')
       const scale = Math.min(1, Number(maxWidth) / image.naturalWidth)
       const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
       const context = canvas.getContext('2d'); if (!context) throw new Error('Canvas tidak tersedia.')
@@ -394,7 +400,7 @@ export function OcrWorkbenchModal({ onClose }) {
     previewRef.current = ''
     if (!next) return
     if (!next.type.startsWith('image/')) { setError('Pilih file gambar.'); return }
-    if (next.size > 15 * 1024 * 1024) { setError('Ukuran maksimal gambar 15 MB.'); return }
+    if (next.size > 10 * 1024 * 1024) { setError('Ukuran maksimal gambar 10 MB.'); return }
     previewRef.current = URL.createObjectURL(next); setPreview(previewRef.current); setFile(next)
   }
   const recognize = async () => {
@@ -404,16 +410,35 @@ export function OcrWorkbenchModal({ onClose }) {
       const { createWorker } = await import('tesseract.js')
       const worker = await createWorker(language, 1, { logger: event => { if (event.status) setStatus(event.status === 'recognizing text' ? 'Membaca teks' : event.status); if (event.progress !== undefined) setProgress(Math.round(event.progress * 100)) } })
       workerRef.current = worker
-      const result = await worker.recognize(file)
+      const bitmap = await createImageBitmap(file)
+      let input = file
+      try {
+        const maxSide = 2560
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
+        const width = Math.max(1, Math.round(bitmap.width * scale))
+        const height = Math.max(1, Math.round(bitmap.height * scale))
+        if (width !== bitmap.width || height !== bitmap.height) {
+          const canvas = document.createElement('canvas')
+          canvas.width = width; canvas.height = height
+          const context = canvas.getContext('2d')
+          if (!context) throw new Error('Canvas tidak tersedia untuk menyiapkan gambar OCR.')
+          context.drawImage(bitmap, 0, 0, width, height)
+          input = await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Gagal menyiapkan gambar OCR.')), 'image/jpeg', .88))
+          canvas.width = 0; canvas.height = 0
+        }
+      } finally { bitmap.close() }
+      const result = await worker.recognize(input)
       setText(result.data.text || '')
       setStatus('Selesai')
       await worker.terminate()
       workerRef.current = null
-    } catch (error) { setError(error.message || 'OCR gagal. Periksa koneksi untuk mengunduh model bahasa.') }
-    finally { setBusy(false) }
+    } catch (error) {
+      if (workerRef.current) { await workerRef.current.terminate().catch(() => {}); workerRef.current = null }
+      setError(error.message || 'OCR gagal. Periksa koneksi untuk mengunduh model bahasa.')
+    } finally { setBusy(false) }
   }
   return <ModalShell title="OCR Gambar" subtitle="Ekstrak teks dari foto atau screenshot" icon={FileSearch} onClose={onClose}>
-    <Field label="Pilih gambar" hint="JPG, PNG, WebP · maksimal 15 MB"><input className="advanced-file-input" type="file" accept="image/*" onChange={event => {choose(event.target.files?.[0]); event.target.value = ''}}/></Field>
+    <Field label="Pilih gambar" hint="JPG, PNG, WebP · maksimal 10 MB"><input className="advanced-file-input" type="file" accept="image/*" onChange={event => {choose(event.target.files?.[0]); event.target.value = ''}}/></Field>
     {file && <div className="advanced-image-preview"><img src={preview} alt="Gambar untuk OCR"/><div><b>{file.name}</b><small>{formatBytes(file.size)}</small></div></div>}
     <Field label="Bahasa teks"><CustomSelect className="advanced-custom-select" ariaLabel="Bahasa teks" value={language} onChange={event => setLanguage(event.target.value)} disabled={busy} options={[{value:'eng+ind',label:'Inggris + Indonesia'},{value:'ind',label:'Indonesia'},{value:'eng',label:'Inggris'}]}/></Field>
     {error && <Notice tone="error">{error}</Notice>}

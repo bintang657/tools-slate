@@ -1811,3 +1811,32 @@ footer>span { font-family:'DM Mono',monospace; font-size:9px; letter-spacing:.04
     background-position: 50% 50%;
   }
 }
+
+
+/* Mobile stability: avoid expensive full-screen compositing while a tool is open. */
+@media (hover: none), (pointer: coarse) {
+  .nexus-theme::after,
+  .nexus-header,
+  .hero-art::before,
+  .hero-art-glow,
+  .hero-art-copy span,
+  .nexus-section-heading h2,
+  .nexus-toolbar .category-pill.active,
+  .nexus-theme .run-btn,
+  .nexus-footer-card,
+  .music-visualizer.active i {
+    animation: none !important;
+  }
+  .modal-backdrop,
+  .advanced-backdrop,
+  .info-page-overlay {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .nexus-theme .tool-modal,
+  .advanced-modal,
+  .info-page-modal {
+    filter: none !important;
+    animation: luxFadeIn .18s ease both !important;
+  }
+}
